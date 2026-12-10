@@ -89,21 +89,21 @@ select{width:100%;padding:11px 12px;border:1px solid #ffffff25;border-radius:10p
 <script>
 (()=> {
  const $=id=>document.getElementById(id),speed=$('speed'),pause=$('pause');
- const layers=[['farMountains',.035],['nearHills',.075],['forestFar',.19],['forestNear',.42],['sleepers',1]];
+ const layers=[['farMountains',.08],['nearHills',.2],['forestFar',.55],['forestNear',1.15],['sleepers',1]];
  let paused=false,last=0,distance=0,wheelAngle=0;
  const scenery=layers.filter(([id])=>id!=='sleepers').map(([id,factor])=>{const original=$(id),copy=original.cloneNode(true);copy.removeAttribute('id');original.parentNode.insertBefore(copy,original.nextSibling);return {original,copy,factor}});
  // Шпалы повторяются с равномерным шагом и скользят под неподвижной камерой.
  const sleepers=$('sleepers');
  for(let i=0;i<34;i++){const x=i*38-10;sleepers.insertAdjacentHTML('beforeend',`<path class="sleeper" d="M${x} 413l9 0 7 39-9 0Z" fill="#594d43" stroke="#9b8872" stroke-width="2"/>`)}
- function setSpeed(){const v=+speed.value;$('speedValue').textContent=v;$('hudSpeed').textContent=v;$('motionBlur').style.opacity=Math.min(.9,v/390);$('speedGlow').style.opacity=Math.max(0,(v-180)/220)}
+ function setSpeed(){const v=+speed.value;$('speedValue').textContent=v;$('hudSpeed').textContent=v;$('motionBlur').style.opacity=Math.min(1,v/330);$('speedGlow').style.opacity=Math.max(0,Math.min(1,(v-80)/220));$('motionBlur').style.filter=\`blur(\${Math.max(0,v-100)/100}px)\`}
  speed.addEventListener('input',setSpeed);
  $('time').addEventListener('change',e=>{const v=e.target.value;const sky=$('sky');const colors={day:'url(#skyD)',evening:'url(#skyE)',night:'url(#skyN)'};sky.querySelector('rect').setAttribute('fill',colors[v]);$('sun').style.display=v==='night'?'none':'';});
  pause.addEventListener('click',()=>{paused=!paused;pause.textContent=paused?'▶ Продолжить':'Ⅱ Пауза';pause.setAttribute('aria-pressed',String(paused));if(!paused)last=0});
- function tick(now){if(!paused){const dt=last?Math.min((now-last)/1000,.05):0;const v=+speed.value;const rate=v/350;distance+=dt*rate*520;wheelAngle+=dt*rate*900;
+ function tick(now){if(!paused){const dt=last?Math.min((now-last)/1000,.05):0;const v=+speed.value;const rate=v/350;distance+=dt*(v/300)*1800;wheelAngle+=dt*(v/300)*2400;
   for(const item of scenery){const offset=distance*item.factor%1200;item.original.setAttribute('transform',`translate(${-offset} 0)`);item.copy.setAttribute('transform',`translate(${1200-offset} 0)`)}
   $('sleepers').setAttribute('transform',`translate(${-(distance%38)} 0)`);
   document.querySelectorAll('.wheel').forEach(w=>w.setAttribute('transform',w.getAttribute('transform').replace(/rotate\([^)]*\)/,'').trim()+` rotate(${wheelAngle})`));
-  $('train').setAttribute('transform',`translate(0 ${Math.sin(now/160)*.55*rate})`);
+  $('train').setAttribute('transform',`translate(0 ${Math.sin(now/75)*1.25*rate})`);
  }last=now;requestAnimationFrame(tick)}
  setSpeed();
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>requestAnimationFrame(tick),{once:true});else requestAnimationFrame(tick);
