@@ -1,112 +1,872 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#101a30">
-<title>Сапсан — динамичная сцена</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Сапсан 350 км/ч — 2D Анимация</title>
 <style>
-:root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#080f1d;color:#eef5ff}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:18px}
-.app{width:min(1200px,100%);overflow:hidden;border:1px solid #ffffff20;border-radius:20px;background:#111d30;box-shadow:0 28px 90px #0009}
-header{display:flex;align-items:center;justify-content:space-between;padding:17px 22px;background:#0b1526;border-bottom:1px solid #ffffff18;gap:12px}
-.eyebrow{font-size:10px;letter-spacing:.18em;color:#78dff0;font-weight:800;text-transform:uppercase}
-h1{font-size:clamp(20px,3vw,27px);margin:5px 0 0}.pause{padding:10px 15px;border:1px solid #ffffff30;border-radius:10px;background:#ffffff0d;color:white;font-weight:700;cursor:pointer}
-.stage{position:relative;aspect-ratio:16/8;min-height:300px;overflow:hidden;background:#9ebdca}.stage svg{width:100%;height:100%;display:block}
-.hud{position:absolute;z-index:2;top:14px;left:15px;padding:9px 13px;border:1px solid #ffffff60;border-radius:10px;background:#081326b8;backdrop-filter:blur(8px);font-size:10px;letter-spacing:.1em}
-.hud strong{display:block;font-size:21px;letter-spacing:0}.controls{display:grid;grid-template-columns:1.35fr 1fr;gap:24px;padding:19px 22px;background:#0c1729}
-.control-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;font-size:13px;font-weight:700}
-.value{color:#78dff0;font-variant-numeric:tabular-nums}input[type=range]{width:100%;accent-color:#78dff0;cursor:pointer}
-.scale{display:flex;justify-content:space-between;color:#91a5bf;font-size:11px;margin-top:5px}
-select{width:100%;padding:11px 12px;border:1px solid #ffffff25;border-radius:10px;background:#172640;color:#fff;font:inherit}
-.note{padding:0 22px 17px;background:#0c1729;color:#a8b8cd;font-size:11px;line-height:1.5}
-@media(max-width:650px){body{padding:8px}.app{border-radius:14px}.controls{grid-template-columns:1fr;gap:17px}.stage{aspect-ratio:4/3;min-height:260px}header{padding:14px}}
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body {
+    background: #0b0d14;
+    color: #fff;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    overflow: hidden;
+  }
+  #stage {
+    position: relative;
+    flex: 1;
+    width: 100%;
+    overflow: hidden;
+    background: #87ceeb;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  #top-bar {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    right: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .hud-pill {
+    background: rgba(15, 18, 28, 0.75);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: 15px;
+    letter-spacing: 0.5px;
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .speed-accent {
+    color: #00e5ff;
+    font-variant-numeric: tabular-nums;
+  }
+  .speed-danger {
+    color: #ff2a5f;
+    text-shadow: 0 0 10px rgba(255, 42, 95, 0.7);
+  }
+  button {
+    background: #23283b;
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    padding: 8px 16px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.1s;
+  }
+  button:hover { background: #2f3650; }
+  button:active { transform: scale(0.96); }
+  button.primary {
+    background: #00b8d4;
+    color: #051014;
+    border: none;
+  }
+  button.primary:hover { background: #00e5ff; }
+  button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  #controls {
+    background: #121520;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    padding: 14px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+  }
+  .control-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(255, 255, 255, 0.04);
+    padding: 8px 14px;
+    border-radius: 12px;
+  }
+  label {
+    font-size: 13px;
+    color: #b0b8cc;
+    white-space: nowrap;
+  }
+  input[type="range"] {
+    width: 180px;
+    accent-color: #00e5ff;
+    cursor: pointer;
+  }
+  select {
+    background: #1d2233;
+    color: #fff;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    outline: none;
+    cursor: pointer;
+  }
 </style>
 </head>
 <body>
-<main class="app">
-<header><div><div class="eyebrow">Кинематографичная боковая камера</div><h1>Сапсан · скоростной проход</h1></div><button class="pause" id="pause" type="button" aria-pressed="false">Ⅱ Пауза</button></header>
-<section class="stage" aria-label="Скоростной поезд Сапсан на железнодорожных рельсах">
-<div class="hud">СКОРОСТЬ ПОЕЗДА<strong><span id="hudSpeed">180</span> <small>км/ч</small></strong></div>
-<svg viewBox="0 0 1200 600" role="img" aria-label="Детализированный скоростной поезд на рельсах, движущийся вдоль леса и гор">
-<defs>
- <linearGradient id="skyD" x2="0" y2="1"><stop stop-color="#6ca9ca"/><stop offset=".62" stop-color="#c5d9d8"/><stop offset="1" stop-color="#e4d8c0"/></linearGradient>
- <linearGradient id="skyE" x2="0" y2="1"><stop stop-color="#4c527e"/><stop offset=".58" stop-color="#d47c70"/><stop offset="1" stop-color="#f0bd87"/></linearGradient>
- <linearGradient id="skyN" x2="0" y2="1"><stop stop-color="#07142d"/><stop offset=".7" stop-color="#243d61"/><stop offset="1" stop-color="#66788b"/></linearGradient>
- <linearGradient id="bodyPaint" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".52" stop-color="#e9eef0"/><stop offset=".54" stop-color="#263b59"/><stop offset="1" stop-color="#101d32"/></linearGradient>
- <linearGradient id="window" x2="0" y2="1"><stop stop-color="#a9d8e6"/><stop offset=".5" stop-color="#355a75"/><stop offset="1" stop-color="#152a43"/></linearGradient>
- <linearGradient id="rail" x2="0" y2="1"><stop stop-color="#dce4e8"/><stop offset=".35" stop-color="#64717d"/><stop offset="1" stop-color="#252f3b"/></linearGradient>
- <filter id="blur"><feGaussianBlur stdDeviation="7"/></filter>
- <g id="pine"><path d="M0 0L-24 65H-10L-32 112H32L10 65H24Z" fill="#183d39"/><path d="M0 15L-17 72H-7L-24 105H24L7 72H17Z" fill="#28594b"/><rect x="-4" y="104" width="8" height="22" fill="#594b3d"/></g>
- <g id="broadTree"><path d="M0 120V55" stroke="#594a3e" stroke-width="10"/><circle cx="-18" cy="50" r="32" fill="#315c4d"/><circle cx="18" cy="39" r="36" fill="#416d57"/><circle cx="0" cy="15" r="32" fill="#527b5e"/></g>
-</defs>
-<g id="sky"><rect width="1200" height="600" fill="url(#skyD)"/><circle id="sun" cx="930" cy="95" r="42" fill="#fff0c5"/><g fill="#fff" opacity=".32"><ellipse cx="180" cy="95" rx="90" ry="17"/><ellipse cx="220" cy="85" rx="45" ry="25"/><ellipse cx="590" cy="145" rx="75" ry="14"/></g></g>
-<g id="farMountains" opacity=".66"><path d="M0 335L120 210 205 292 340 145 470 310 620 195 760 315 900 180 1040 310 1140 205 1200 270V470H0Z" fill="#718d9a"/><path d="M0 365L175 280 300 340 470 235 620 350 800 260 970 360 1100 280 1200 335V480H0Z" fill="#8da5a2"/></g>
-<g id="nearHills"><path d="M0 385Q150 330 300 375T600 365T900 375T1200 350V500H0Z" fill="#66816e"/><path d="M0 420Q180 365 360 415T720 400T1000 390T1200 410V510H0Z" fill="#486d5c"/></g>
-<g id="forestFar" opacity=".8"><use href="#pine" x="80" y="300"/><use href="#pine" x="210" y="315"/><use href="#broadTree" x="365" y="300"/><use href="#pine" x="550" y="305"/><use href="#pine" x="700" y="320"/><use href="#broadTree" x="880" y="295"/><use href="#pine" x="1050" y="310"/><use href="#pine" x="1170" y="305"/></g>
-<g id="forestNear"><use href="#pine" x="35" y="365"/><use href="#broadTree" x="165" y="360"/><use href="#pine" x="315" y="365"/><use href="#pine" x="480" y="350"/><use href="#broadTree" x="640" y="360"/><use href="#pine" x="810" y="355"/><use href="#broadTree" x="970" y="360"/><use href="#pine" x="1135" y="355"/></g>
-<!-- Железнодорожная насыпь, балласт, шпалы и две стальные рельсовые нити -->
-<path d="M0 432L1200 432V600H0Z" fill="#4a4d4b"/><path d="M0 445L1200 445M0 515L1200 515" stroke="#77766e" stroke-width="3" opacity=".5"/>
-<g id="sleepers"></g>
-<path d="M0 424H1200" stroke="#b8c2c7" stroke-width="15" opacity=".35"/><path d="M0 421H1200M0 435H1200" stroke="url(#rail)" stroke-width="13"/><path d="M0 418H1200M0 432H1200" stroke="#e6edf0" stroke-width="3" opacity=".8"/>
-<g id="train">
- <!-- мягкая тень над полотном -->
- <ellipse cx="590" cy="419" rx="535" ry="22" fill="#07101c" opacity=".32" filter="url(#blur)"/>
- <!-- корпус и нос -->
- <path d="M62 294Q92 263 160 255H910Q1015 255 1082 305Q1130 341 1160 383Q1172 401 1135 407H82Q42 401 50 365Z" fill="url(#bodyPaint)" stroke="#d7e1e8" stroke-width="3"/>
- <path d="M62 365Q270 374 470 369H1118L1155 389Q1164 404 1135 407H82Q42 401 50 379Z" fill="#12243d"/>
- <path d="M75 354H1115" stroke="#f8fbfc" stroke-width="5"/><path d="M95 383H1118" stroke="#44b9d1" stroke-width="6"/><path d="M90 390H1110" stroke="#a9dce6" stroke-width="1.5"/>
- <!-- кабина справа, нос направлен вправо -->
- <path d="M930 266Q1020 266 1080 309Q1125 344 1151 380H1060Q1081 345 1038 315Q1005 291 930 286Z" fill="#f8fafb"/>
- <path d="M1010 287Q1060 295 1102 331Q1123 350 1139 374H1060Q1070 342 1038 320Q1024 308 990 301Z" fill="url(#window)" stroke="#829ba9" stroke-width="3"/>
- <path d="M1100 354L1144 376" stroke="#d8e7ed" stroke-width="4"/>
- <path d="M1127 386L1157 388" stroke="#f8f1db" stroke-width="8" stroke-linecap="round"/>
- <!-- ряд окон -->
- <g fill="url(#window)" stroke="#839baa" stroke-width="3">
- <path d="M175 282H275V345H175Q166 345 166 335V293Q166 282 175 282Z"/>
- <rect x="295" y="282" width="104" height="63" rx="5"/><rect x="418" y="282" width="104" height="63" rx="5"/><rect x="541" y="282" width="104" height="63" rx="5"/><rect x="664" y="282" width="104" height="63" rx="5"/><rect x="787" y="282" width="104" height="63" rx="5"/>
- </g>
- <g stroke="#d9f3fa" stroke-width="3" opacity=".28"><path d="M187 288V337M306 288V337M429 288V337M552 288V337M675 288V337M798 288V337"/></g>
- <path d="M110 269H920" stroke="#fff" stroke-width="5" stroke-linecap="round"/>
- <path d="M85 357H1050" stroke="#b4c6d1" stroke-width="2" opacity=".6"/>
- <text x="590" y="378" fill="#eef5fb" font-size="17" font-weight="800" letter-spacing="7" text-anchor="middle">САПСАН</text>
- <!-- колёсные тележки: колёса точно стоят на верхней плоскости рельсов -->
- <g id="wheels" fill="#151e2b" stroke="#8999a6" stroke-width="5">
-  <g class="wheel" transform="translate(220 401)"><circle r="21"/><circle r="9" fill="#9eabb3" stroke="#394857" stroke-width="3"/><path d="M0-15V15M-15 0H15" stroke="#657786" stroke-width="2"/></g>
-  <g class="wheel" transform="translate(285 401)"><circle r="21"/><circle r="9" fill="#9eabb3" stroke="#394857" stroke-width="3"/><path d="M0-15V15M-15 0H15" stroke="#657786" stroke-width="2"/></g>
-  <g class="wheel" transform="translate(780 401)"><circle r="21"/><circle r="9" fill="#9eabb3" stroke="#394857" stroke-width="3"/><path d="M0-15V15M-15 0H15" stroke="#657786" stroke-width="2"/></g>
-  <g class="wheel" transform="translate(845 401)"><circle r="21"/><circle r="9" fill="#9eabb3" stroke="#394857" stroke-width="3"/><path d="M0-15V15M-15 0H15" stroke="#657786" stroke-width="2"/></g>
- </g>
- <!-- силуэты пассажиров видны за стеклом, один снимает на камеру -->
- <g fill="#090d15"><circle cx="465" cy="306" r="13"/><path d="M447 322Q465 310 482 324L490 343H441Z"/><path d="M480 323L499 314L505 321L488 334Z"/></g><rect x="497" y="308" width="16" height="11" rx="2" fill="#182538" stroke="#b7d4df" stroke-width="2"/><circle cx="514" cy="313" r="3" fill="#d9f6ff"/>
- <g fill="#090d15"><circle cx="710" cy="306" r="13"/><path d="M692 322Q710 310 728 324L735 343H686Z"/></g>
-</g>
-<g id="motionBlur" opacity="0"><path d="M90 248H0M160 235H30M1080 270H920M1190 290H1010M70 400H0" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/><path d="M180 260H80M1130 315H1000" stroke="#d9f5ff" stroke-width="2"/></g>
-<g id="speedGlow" opacity="0"><path d="M0 405H1200" stroke="#c5f4ff" stroke-width="2" opacity=".35" filter="url(#blur)"/></g>
-</svg></section>
-<section class="controls"><div><div class="control-head"><label for="speed">Скорость поезда</label><span class="value"><span id="speedValue">180</span> км/ч</span></div><input id="speed" type="range" min="0" max="350" value="180" step="5"><div class="scale"><span>0 км/ч</span><span>350 км/ч</span></div></div><div><div class="control-head"><label for="time">Время суток</label></div><select id="time"><option value="day">День</option><option value="evening">Вечер</option><option value="night">Ночь</option></select></div></section>
-<div class="note">Камера следует за поездом: рельсы и ближние деревья быстро уходят назад, дальние горы смещаются медленнее. Персонажи показаны внутри вагона; сцена не изображает опасную поездку снаружи поезда.</div>
-</main>
+
+<div id="stage">
+  <canvas id="scene"></canvas>
+
+  <div id="top-bar">
+    <div class="hud-pill">
+      <span>САПСАН:</span>
+      <span id="speed-display" class="speed-accent">180 км/ч</span>
+    </div>
+    <div class="hud-pill">
+      <button id="pause-btn">⏸ Пауза</button>
+    </div>
+  </div>
+</div>
+
+<div id="controls">
+  <div class="control-group">
+    <label for="speed-slider">Скорость поезда:</label>
+    <input type="range" id="speed-slider" min="60" max="350" value="180">
+  </div>
+
+  <div class="control-group">
+    <label for="time-select">Время суток:</label>
+    <select id="time-select">
+      <option value="day">День</option>
+      <option value="evening">Вечер</option>
+      <option value="night">Ночь</option>
+    </select>
+  </div>
+
+  <button id="return-btn" class="primary" disabled>↩ Вернуть на крышу</button>
+</div>
+
 <script>
-(()=> {
- const $=id=>document.getElementById(id),speed=$('speed'),pause=$('pause');
- const layers=[['farMountains',.08],['nearHills',.2],['forestFar',.55],['forestNear',1.15],['sleepers',1]];
- let paused=false,last=0,distance=0,wheelAngle=0;
- const scenery=layers.filter(([id])=>id!=='sleepers').map(([id,factor])=>{const original=$(id),copy=original.cloneNode(true);copy.removeAttribute('id');original.parentNode.insertBefore(copy,original.nextSibling);return {original,copy,factor}});
- // Шпалы повторяются с равномерным шагом и скользят под неподвижной камерой.
- const sleepers=$('sleepers');
- for(let i=0;i<34;i++){const x=i*38-10;sleepers.insertAdjacentHTML('beforeend',`<path class="sleeper" d="M${x} 413l9 0 7 39-9 0Z" fill="#594d43" stroke="#9b8872" stroke-width="2"/>`)}
- function setSpeed(){const v=+speed.value;$('speedValue').textContent=v;$('hudSpeed').textContent=v;$('motionBlur').style.opacity=Math.min(1,v/330);$('speedGlow').style.opacity=Math.max(0,Math.min(1,(v-80)/220));$('motionBlur').style.filter=`blur(${Math.max(0,v-100)/100}px)`}
- speed.addEventListener('input',setSpeed);
- $('time').addEventListener('change',e=>{const v=e.target.value;const sky=$('sky');const colors={day:'url(#skyD)',evening:'url(#skyE)',night:'url(#skyN)'};sky.querySelector('rect').setAttribute('fill',colors[v]);$('sun').style.display=v==='night'?'none':'';});
- pause.addEventListener('click',()=>{paused=!paused;pause.textContent=paused?'▶ Продолжить':'Ⅱ Пауза';pause.setAttribute('aria-pressed',String(paused));if(!paused)last=0});
- function tick(now){if(!paused){const dt=last?Math.min((now-last)/1000,.05):0;const v=+speed.value;const rate=v/350;distance+=dt*(v/300)*1800;wheelAngle+=dt*(v/300)*2400;
-  for(const item of scenery){const offset=distance*item.factor%1200;item.original.setAttribute('transform',`translate(${-offset} 0)`);item.copy.setAttribute('transform',`translate(${1200-offset} 0)`)}
-  $('sleepers').setAttribute('transform',`translate(${-(distance%38)} 0)`);
-  document.querySelectorAll('.wheel').forEach(w=>w.setAttribute('transform',w.getAttribute('transform').replace(/rotate\([^)]*\)/,'').trim()+` rotate(${wheelAngle})`));
-  $('train').setAttribute('transform',`translate(0 ${Math.sin(now/75)*1.25*rate})`);
- }last=now;requestAnimationFrame(tick)}
- setSpeed();
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>requestAnimationFrame(tick),{once:true});else requestAnimationFrame(tick);
-})();
+const canvas = document.getElementById('scene');
+const ctx = canvas.getContext('2d');
+const stage = document.getElementById('stage');
+
+const speedSlider = document.getElementById('speed-slider');
+const speedDisplay = document.getElementById('speed-display');
+const timeSelect = document.getElementById('time-select');
+const pauseBtn = document.getElementById('pause-btn');
+const returnBtn = document.getElementById('return-btn');
+
+let W = 0, H = 0;
+function resize() {
+  const rect = stage.getBoundingClientRect();
+  W = canvas.width = Math.max(320, rect.width);
+  H = canvas.height = Math.max(240, rect.height);
+}
+window.addEventListener('resize', resize);
+resize();
+
+// Состояние симуляции
+let paused = false;
+let speedKmh = 180;
+let timeOfDay = 'day';
+let tick = 0;
+
+// Камера (приближение при срыве)
+let camZoom = 1;
+let camTargetZoom = 1;
+let camOffsetX = 0;
+let camOffsetY = 0;
+
+// Состояние второго персонажа (который держится за крышу)
+const surfer = {
+  state: 'holding', // 'holding' | 'flying' | 'gone'
+  relX: 0,
+  relY: 0,
+  vx: 0,
+  vy: 0,
+  angle: 0,
+  vAngle: 0
+};
+
+function resetSurfer() {
+  surfer.state = 'holding';
+  surfer.relX = 0;
+  surfer.relY = 0;
+  surfer.vx = 0;
+  surfer.vy = 0;
+  surfer.angle = 0;
+  surfer.vAngle = 0;
+  camTargetZoom = 1;
+  returnBtn.disabled = true;
+}
+
+speedSlider.addEventListener('input', (e) => {
+  speedKmh = Number(e.target.value);
+  speedDisplay.textContent = `${speedKmh} км/ч`;
+  if (speedKmh >= 350) {
+    speedDisplay.classList.add('speed-danger');
+    if (surfer.state === 'holding') {
+      // Срыв на максимальной скорости!
+      surfer.state = 'flying';
+      surfer.vx = -6.5;
+      surfer.vy = -7.5;
+      surfer.vAngle = -0.14;
+      camTargetZoom = 1.38;
+      returnBtn.disabled = false;
+    }
+  } else {
+    speedDisplay.classList.remove('speed-danger');
+  }
+});
+
+timeSelect.addEventListener('change', (e) => {
+  timeOfDay = e.target.value;
+});
+
+pauseBtn.addEventListener('click', () => {
+  paused = !paused;
+  pauseBtn.textContent = paused ? '▶ Продолжить' : '⏸ Пауза';
+});
+
+returnBtn.addEventListener('click', () => {
+  resetSurfer();
+});
+
+// Объекты окружения (двигаются влево, так как поезд едет вправо)
+const clouds = Array.from({ length: 6 }, (_, i) => ({
+  x: i * 240,
+  y: 50 + (i % 3) * 45,
+  scale: 0.7 + (i % 3) * 0.25
+}));
+
+const trees = Array.from({ length: 16 }, (_, i) => ({
+  x: i * 110,
+  h: 55 + (i % 4) * 18,
+  type: i % 2
+}));
+
+const poles = Array.from({ length: 5 }, (_, i) => ({
+  x: i * 320
+}));
+
+// Палитры времени суток
+const themes = {
+  day: {
+    skyTop: '#3a8ee6',
+    skyBottom: '#bfe3ff',
+    sunColor: '#fff59d',
+    sunGlow: 'rgba(255, 245, 157, 0.5)',
+    hillFar: '#689f77',
+    hillNear: '#4a8259',
+    ground: '#2f3832',
+    glowBoost: 0
+  },
+  evening: {
+    skyTop: '#1d1842',
+    skyBottom: '#ff6b4a',
+    sunColor: '#ff9e40',
+    sunGlow: 'rgba(255, 110, 64, 0.7)',
+    hillFar: '#3d284a',
+    hillNear: '#271a33',
+    ground: '#1a1524',
+    glowBoost: 0.65
+  },
+  night: {
+    skyTop: '#04060d',
+    skyBottom: '#101830',
+    sunColor: '#e8f4ff',
+    sunGlow: 'rgba(180, 220, 255, 0.85)',
+    hillFar: '#0b1224',
+    hillNear: '#070c18',
+    ground: '#090b10',
+    glowBoost: 1.0
+  }
+};
+
+// Отрисовка персонажа в чёрном и балаклаве (смотрит влево)
+function drawCharacter(x, y, mode, time, speedRatio) {
+  ctx.save();
+  ctx.translate(x, y);
+
+  // Вибрация от ветра
+  const jitterY = Math.sin(time * 0.45) * (1 + speedRatio * 2);
+
+  if (mode === 'cameraman') {
+    // Сидит на крыше, смотрит влево, держит камеру
+    ctx.translate(0, jitterY * 0.5);
+
+    // Согнутые ноги в чёрных штанах (смотрят влево)
+    ctx.fillStyle = '#121318';
+    ctx.beginPath();
+    ctx.roundRect(-24, -10, 24, 10, 5); // бедро
+    ctx.roundRect(-26, -10, 10, 14, 4); // голень свешена/уперта
+    ctx.fill();
+
+    // Торс в чёрной кофте (худи)
+    ctx.fillStyle = '#181a20';
+    ctx.beginPath();
+    ctx.roundRect(-10, -34, 18, 26, 7);
+    ctx.fill();
+
+    // Капюшон сзади (развевается влево от встречного потока)
+    ctx.fillStyle = '#111217';
+    ctx.beginPath();
+    ctx.moveTo(4, -34);
+    ctx.quadraticCurveTo(-12 - speedRatio * 6, -36 + Math.sin(time * 0.5) * 3, -10, -24);
+    ctx.fill();
+
+    // Голова в чёрной вязаной балаклаве (смотрит влево)
+    ctx.fillStyle = '#14151a';
+    ctx.beginPath();
+    ctx.arc(-2, -43, 10, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Прорезь для глаз (слева)
+    ctx.fillStyle = '#e6b89c';
+    ctx.beginPath();
+    ctx.roundRect(-11, -46, 8, 4.5, 2);
+    ctx.fill();
+    // Глаз
+    ctx.fillStyle = '#111';
+    ctx.fillRect(-9, -45, 2.5, 2.5);
+
+    // Руки держат видеокамеру (направлена влево)
+    ctx.strokeStyle = '#181a20';
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-2, -28);
+    ctx.lineTo(-18, -32);
+    ctx.stroke();
+
+    // Камера
+    ctx.fillStyle = '#2c3140';
+    ctx.fillRect(-30, -39, 15, 11);
+    // Объектив влево
+    ctx.fillStyle = '#00e5ff';
+    ctx.fillRect(-34, -37, 4, 7);
+    // Красный индикатор записи REC
+    if (Math.floor(time / 15) % 2 === 0) {
+      ctx.fillStyle = '#ff2a5f';
+      ctx.beginPath();
+      ctx.arc(-19, -36, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else {
+    // Второй персонаж: держится за крышу или улетает
+    ctx.rotate(surfer.angle);
+    ctx.translate(0, jitterY);
+
+    const lean = surfer.state === 'holding' ? -0.35 - speedRatio * 0.35 : -0.6;
+
+    // Ноги в чёрных штанах (тянутся влево по ветру)
+    ctx.save();
+    ctx.rotate(lean);
+    ctx.fillStyle = '#121318';
+    const legFlutter = Math.sin(time * 0.6) * (3 + speedRatio * 6);
+    ctx.beginPath();
+    ctx.roundRect(-38, -9 + legFlutter * 0.4, 34, 9, 4);
+    ctx.fill();
+    // Кроссовок
+    ctx.fillStyle = '#252834';
+    ctx.beginPath();
+    ctx.roundRect(-44, -11 + legFlutter * 0.4, 9, 11, 3);
+    ctx.fill();
+
+    // Торс в чёрной кофте
+    ctx.fillStyle = '#181a20';
+    ctx.beginPath();
+    ctx.roundRect(-10, -24, 24, 18, 7);
+    ctx.fill();
+
+    // Голова в чёрной балаклаве (смотрит влево)
+    ctx.fillStyle = '#14151a';
+    ctx.beginPath();
+    ctx.arc(-8, -28, 10, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Прорезь для глаз
+    ctx.fillStyle = '#e6b89c';
+    ctx.beginPath();
+    ctx.roundRect(-17, -31, 8, 4.5, 2);
+    ctx.fill();
+    ctx.fillStyle = '#111';
+    ctx.fillRect(-15, -30, 2.5, 2.5);
+    ctx.restore();
+   le = '#111';
+    ctx.fillRect(-9, -45, 2.5, 2.5);
+
+    // Руки держат видеокамеру (направлена влево)
+    ctx.strokeStyle = '#181a20';
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-2, -28);
+    ctx.lineTo(-18, -32);
+    ctx.stroke();
+
+    // Камера
+    ctx.fillStyle = '#2c3140';
+    ctx.fillRect(-30, -39, 15, 11);
+    // Объектив влево
+    ctx.fillStyle = '#00e5ff';
+    ctx.fillRect(-34, -37, 4, 7);
+    // Красный индикатор записи REC
+    if (Math.floor(time / 15) % 2 === 0) {
+      ctx.fillStyle = '#ff2a5f';
+      ctx.beginPath();
+      ctx.arc(-19, -36, 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  } else {
+    // Второй персонаж: держится за крышу или улетает
+    ctx.rotate(surfer.angle);
+    ctx.translate(0, jitterY);
+
+    const lean = surfer.state === 'holding' ? -0.35 - speedRatio * 0.35 : -0.6;
+
+    // Ноги в чёрных штанах (тянутся влево по ветру)
+    ctx.save();
+    ctx.rotate(lean);
+    ctx.fillStyle = '#121318';
+    const legFlutter = Math.sin(time * 0.6) * (3 + speedRatio * 6);
+    ctx.beginPath();
+    ctx.roundRect(-38, -9 + legFlutter * 0.4, 34, 9, 4);
+    ctx.fill();
+    // Кроссовок
+    ctx.fillStyle = '#252834';
+    ctx.beginPath();
+    ctx.roundRect(-44, -11 + legFlutter * 0.4, 9, 11, 3);
+    ctx.fill();
+
+    // Торс в чёрной кофте
+    ctx.fillStyle = '#181a20';
+    ctx.beginPath();
+    ctx.roundRect(-10, -24, 24, 18, 7);
+    ctx.fill();
+
+    // Голова в чёрной балаклаве (смотрит влево)
+    ctx.fillStyle = '#14151a';
+    ctx.beginPath();
+    ctx.arc(-8, -28, 10, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Прорезь для глаз
+    ctx.fillStyle = '#e6b89c';
+    ctx.beginPath();
+    ctx.roundRect(-17, -31, 8, 4.5, 2);
+    ctx.fill();
+    ctx.fillStyle = '#111';
+    ctx.fillRect(-15, -30, 2.5, 2.5);
+    ctx.restore();
+
+    // Руки держатся за поручень/крышу справа (если не улетел)
+    if (surfer.state === 'holding') {
+      ctx.strokeStyle = '#181a20';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(4, -14);
+      ctx.lineTo(18, -2);
+      ctx.stroke();
+    } else {
+      // Руки в воздухе при полете
+      ctx.strokeStyle = '#181a20';
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(0, -18);
+      ctx.lineTo(-14, -34);
+      ctx.stroke();
+    }
+  }
+
+  ctx.restore();
+}
+
+function draw() {
+  const th = themes[timeOfDay];
+  const speedRatio = (speedKmh - 60) / (350 - 60); // 0 .. 1
+  const pxSpeed = (speedKmh / 60) * 5.5;
+
+  if (!paused) {
+    tick++;
+    camZoom += (camTargetZoom - camZoom) * 0.06;
+
+    // Движение окружения влево (поезд едет вправо)
+    clouds.forEach(c => {
+      c.x -= pxSpeed * 0.12;
+      if (c.x < -160) c.x = W + 160;
+    });
+    trees.forEach(t => {
+      t.x -= pxSpeed * 0.9;
+      if (t.x < -80) t.x = W + 80;
+    });
+    poles.forEach(p => {
+      p.x -= pxSpeed * 1.6;
+      if (p.x < -100) p.x = W + 220;
+    });
+
+    // Физика срыва второго персонажа
+    if (surfer.state === 'flying') {
+      surfer.relX += surfer.vx;
+      surfer.relY += surfer.vy;
+      surfer.vy += 0.35; // гравитация
+      surfer.angle += surfer.vAngle;
+
+      if (surfer.relY > H + 120 || surfer.relX < -W) {
+        surfer.state = 'gone';
+        camTargetZoom = 1.0;
+      }
+    }
+  }
+
+  // Геометрия поезда (всегда полностью помещается в кадр с отступами слева и справа)
+  const groundY = H * 0.80;
+  const trainH = Math.min(105, H * 0.22);
+  const roofY = groundY - trainH - 14;
+  const trainLeft = Math.max(24, W * 0.06);
+  const trainRight = Math.min(W - 24, W * 0.88);
+  const trainW = trainRight - trainLeft;
+
+  ctx.save();
+
+  // Применяем камеру (фокус на крыше при приближении)
+  const focusX = trainLeft + trainW * 0.45;
+  const focusY = roofY;
+  ctx.translate(focusX, focusY);
+  ctx.scale(camZoom, camZoom);
+  ctx.translate(-focusX, -focusY);
+
+  // 1. Небо
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, groundY);
+  skyGrad.addColorStop(0, th.skyTop);
+  skyGrad.addColorStop(1, th.skyBottom);
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(-W, -H, W * 3, H * 3);
+
+  // Звезды ночью
+  if (timeOfDay === 'night') {
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+    for (let i = 0; i < 35; i++) {
+      const sx = ((i * 197) % W);
+      const sy = ((i * 89) % (groundY * 0.55));
+      ctx.fillRect(sx, sy, 2, 2);
+    }
+  }
+
+  // 2. Солнце / Луна (ярче в темное время суток)
+  const sunX = W * 0.78;
+  const sunY = H * 0.22;
+  ctx.save();
+  ctx.fillStyle = th.sunColor;
+  ctx.shadowColor = th.sunGlow;
+  ctx.shadowBlur = 30 + th.glowBoost * 45;
+  ctx.beginPath();
+  ctx.arc(sunX, sunY, 36, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // 3. Облака
+  ctx.fillStyle = timeOfDay === 'night' ? 'rgba(30, 40, 70, 0.5)' : 'rgba(255, 255, 255, 0.75)';
+  clouds.forEach(c => {
+    ctx.beginPath();
+    ctx.arc(c.x, c.y, 24 * c.scale, 0, Math.PI * 2);
+    ctx.arc(c.x + 22 * c.scale, c.y - 6 * c.scale, 28 * c.scale, 0, Math.PI * 2);
+    ctx.arc(c.x + 46 * c.scale, c.y, 22 * c.scale, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // 4. Дальние холмы
+  ctx.fillStyle = th.hillFar;
+  ctx.beginPath();
+  ctx.moveTo(0, groundY);
+  for (let x = 0; x <= W; x += 60) {
+    ctx.lineTo(x, groundY - 55 - Math.sin((x + tick * pxSpeed * 0.15) * 0.008) * 28);
+  }
+  ctx.lineTo(W, groundY);
+  ctx.fill();
+
+  // 5. Деревья вдоль путей
+  trees.forEach(t => {
+    ctx.fillStyle = timeOfDay === 'day' ? '#3b281e' : '#140e0c';
+    ctx.fillRect(t.x - 3, groundY - t.h * 0.4, 6, t.h * 0.4);
+    ctx.fillStyle = th.hillNear;
+    ctx.beginPath();
+    ctx.arc(t.x, groundY - t.h * 0.55, t.h * 0.34, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // 6. Контактная сеть (столбы ЛЭП и провод)
+  const wireY = roofY - 68;
+  poles.forEach(p => {
+    ctx.fillStyle = timeOfDay === 'night' ? '#1c2233' : '#454d5e';
+    ctx.fillRect(p.x, wireY - 12, 8, groundY - wireY + 12);
+    ctx.fillRect(p.x - 16, wireY, 36, 5);
+  });
+  ctx.strokeStyle = timeOfDay === 'night' ? 'rgba(180, 210, 255, 0.35)' : 'rgba(40, 45, 55, 0.55)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, wireY + 5);
+  ctx.lineTo(W, wireY + 5);
+  ctx.stroke();
+
+  // 7. Насыпь и рельсы
+  ctx.fillStyle = th.ground;
+  ctx.fillRect(0, groundY, W, H - groundY);
+
+  // Шпалы (бегут влево)
+  ctx.fillStyle = '#181a20';
+  const sleeperShift = (tick * pxSpeed * 1.8) % 28;
+  for (let sx = -sleeperShift; sx < W; sx += 28) {
+    ctx.fillRect(sx, groundY + 2, 14, 6);
+  }
+  // Рельс
+  ctx.fillStyle = '#8d99ae';
+  ctx.fillRect(0, groundY, W, 3);
+
+  // 8. ПОЕЗД «САПСАН» (едет ВПРАВО)
+  const bounce = Math.sin(tick * 0.35) * (0.6 + speedRatio * 1.4);
+  ctx.save();
+  ctx.translate(0, bounce);
+
+  // Пантограф (токоприемник) в левой части крыши
+  const pantoX = trainLeft + trainW * 0.16;
+  ctx.strokeStyle = '#d90429';
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.moveTo(pantoX, roofY);
+  ctx.lineTo(pantoX - 18, (roofY + wireY) / 2);
+  ctx.lineTo(pantoX + 10, wireY + 5);
+  ctx.stroke();
+  // Полоз пантографа
+  ctx.fillStyle = '#adb5bd';
+  ctx.fillRect(pantoX - 6, wireY + 3, 32, 4);
+
+  // Искра на токоприемнике (особенно яркая ночью)
+  if (tick % 4 === 0) {
+    ctx.save();
+    ctx.fillStyle = '#00e5ff';
+    ctx.shadowColor = '#00e5ff';
+    ctx.shadowBlur = 15 + th.glowBoost * 25;
+    ctx.beginPath();
+    ctx.arc(pantoX + 10, wireY + 5, 3 + th.glowBoost * 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Основной корпус вагона + обтекаемый нос СПРАВА
+  const noseLen = Math.min(130, trainW * 0.24);
+  const bodyEnd = trainRight - noseLen;
+
+  ctx.fillStyle = '#f1f5f9';
+  ctx.beginPath();
+  ctx.moveTo(trainLeft, roofY);
+  ctx.lineTo(bodyEnd, roofY);
+  // Аэродинамический нос Сапсана справа
+  ctx.quadraticCurveTo(bodyEnd + noseLen * 0.55, roofY + trainH * 0.12, trainRight, groundY - 16);
+  ctx.quadraticCurveTo(trainRight, groundY - 4, trainRight - 14, groundY - 4);
+  ctx.lineTo(trainLeft, groundY - 4);
+  ctx.closePath();
+  ctx.fill();
+
+  // Фирменная красная полоса РЖД / Сапсан вдоль корпуса и носа
+  ctx.fillStyle = '#e60026';
+  ctx.beginPath();
+  ctx.moveTo(trainLeft, roofY + trainH * 0.54);
+  ctx.lineTo(bodyEnd + noseLen * 0.35, roofY + trainH * 0.54);
+  ctx.lineTo(trainRight - 6, groundY - 18);
+  ctx.lineTo(trainRight - 10, groundY - 10);
+  ctx.lineTo(trainLeft, roofY + trainH * 0.68);
+  ctx.closePath();
+  ctx.fill();
+
+  // Тёмно-серая нижняя юбка и тележки с колесами
+  ctx.fillStyle = '#2b2d42';
+  ctx.fillRect(trainLeft + 6, groundY - 12, trainW - 24, 10);
+
+  // Вращающиеся колеса
+  const wheelPositions = [trainLeft + 55, trainLeft + 115, bodyEnd - 70, bodyEnd - 15];
+  wheelPositions.forEach(wx => {
+    ctx.fillStyle = '#1a1c26';
+    ctx.beginPath();
+    ctx.arc(wx, groundY - 4, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#8d99ae';
+    ctx.beginPath();
+    ctx.arc(wx, groundY - 4, 4, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Лобовое стекло кабины машиниста (справа на носу)
+  ctx.fillStyle = '#111827';
+  ctx.beginPath();
+  ctx.moveTo(bodyEnd + noseLen * 0.25, roofY + 12);
+  ctx.quadraticCurveTo(bodyEnd + noseLen * 0.62, roofY + 18, bodyEnd + noseLen * 0.78, roofY + trainH * 0.45);
+  ctx.lineTo(bodyEnd + noseLen * 0.25, roofY + trainH * 0.45);
+  ctx.closePath();
+  ctx.fill();
+
+  // Пассажирские окна (ярче светятся вечером и ночью)
+  ctx.save();
+  if (th.glowBoost > 0) {
+    ctx.fillStyle = '#fff3b0';
+    ctx.shadowColor = '#ffd166';
+    ctx.shadowBlur = 12 + th.glowBoost * 18;
+  } else {
+    ctx.fillStyle = '#1e293b';
+  }
+  for (let wx = trainLeft + 24; wx < bodyEnd - 30; wx += 48) {
+    ctx.beginPath();
+    ctx.roundRect(wx, roofY + trainH * 0.22, 34, trainH * 0.24, 5);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Мощный прожектор на носу поезда (светит вправо, ярче в темноте)
+  ctx.save();
+  const headX = trainRight - 8;
+  const headY = groundY - 22;
+  ctx.fillStyle = '#ffffff';
+  ctx.shadowColor = '#00e5ff';
+  ctx.shadowBlur = 15 + th.glowBoost * 35;
+  ctx.beginPath();
+  ctx.arc(headX, headY, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Луч фары вправо
+ Y - 10);
+  ctx.lineTo(trainLeft, roofY + trainH * 0.68);
+  ctx.closePath();
+  ctx.fill();
+
+  // Тёмно-серая нижняя юбка и тележки с колесами
+  ctx.fillStyle = '#2b2d42';
+  ctx.fillRect(trainLeft + 6, groundY - 12, trainW - 24, 10);
+
+  // Вращающиеся колеса
+  const wheelPositions = [trainLeft + 55, trainLeft + 115, bodyEnd - 70, bodyEnd - 15];
+  wheelPositions.forEach(wx => {
+    ctx.fillStyle = '#1a1c26';
+    ctx.beginPath();
+    ctx.arc(wx, groundY - 4, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#8d99ae';
+    ctx.beginPath();
+    ctx.arc(wx, groundY - 4, 4, 0, Math.PI * 2);
+    ctx.fill();
+  });
+
+  // Лобовое стекло кабины машиниста (справа на носу)
+  ctx.fillStyle = '#111827';
+  ctx.beginPath();
+  ctx.moveTo(bodyEnd + noseLen * 0.25, roofY + 12);
+  ctx.quadraticCurveTo(bodyEnd + noseLen * 0.62, roofY + 18, bodyEnd + noseLen * 0.78, roofY + trainH * 0.45);
+  ctx.lineTo(bodyEnd + noseLen * 0.25, roofY + trainH * 0.45);
+  ctx.closePath();
+  ctx.fill();
+
+  // Пассажирские окна (ярче светятся вечером и ночью)
+  ctx.save();
+  if (th.glowBoost > 0) {
+    ctx.fillStyle = '#fff3b0';
+    ctx.shadowColor = '#ffd166';
+    ctx.shadowBlur = 12 + th.glowBoost * 18;
+  } else {
+    ctx.fillStyle = '#1e293b';
+  }
+  for (let wx = trainLeft + 24; wx < bodyEnd - 30; wx += 48) {
+    ctx.beginPath();
+    ctx.roundRect(wx, roofY + trainH * 0.22, 34, trainH * 0.24, 5);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Мощный прожектор на носу поезда (светит вправо, ярче в темноте)
+  ctx.save();
+  const headX = trainRight - 8;
+  const headY = groundY - 22;
+  ctx.fillStyle = '#ffffff';
+  ctx.shadowColor = '#00e5ff';
+  ctx.shadowBlur = 15 + th.glowBoost * 35;
+  ctx.beginPath();
+  ctx.arc(headX, headY, 5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Луч фары вправо
+  const beamAlpha = 0.14 + th.glowBoost * 0.45;
+  const beamGrad = ctx.createLinearGradient(headX, headY, headX + 260, headY);
+  beamGrad.addColorStop(0, `rgba(220, 248, 255, ${beamAlpha})`);
+  beamGrad.addColorStop(1, 'rgba(220, 248, 255, 0)');
+  ctx.fillStyle = beamGrad;
+  ctx.beginPath();
+  ctx.moveTo(headX, headY - 4);
+  ctx.lineTo(headX + 260, headY - 45);
+  ctx.lineTo(headX + 260, headY + 35);
+  ctx.lineTo(headX, headY + 4);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // Поручень на крыше для второго персонажа
+  const railX = trainLeft + trainW * 0.56;
+  ctx.strokeStyle = '#64748b';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(railX - 18, roofY);
+  ctx.lineTo(railX - 18, roofY - 6);
+  ctx.lineTo(railX + 22, roofY - 6);
+  ctx.lineTo(railX + 22, roofY);
+  ctx.stroke();
+
+  // 9. ПЕРСОНАЖИ НА КРЫШЕ (оба смотрят влево)
+  // Первый: сидит левее и снимает на камеру
+  drawCharacter(trainLeft + trainW * 0.36, roofY, 'cameraman', tick, speedRatio);
+
+  // Второй: держится за крышу или улетает
+  if (surfer.state !== 'gone') {
+    drawCharacter(
+      railX + surfer.relX,
+      roofY + surfer.relY,
+      'surfer',
+      tick,
+      speedRatio
+    );
+  }
+
+  ctx.restore(); // конец вибрации поезда
+
+  // 10. Потоки встречного ветра (усиливаются со скоростью)
+  ctx.strokeStyle = `rgba(255, 255, 255, ${0.12 + speedRatio * 0.25})`;
+  ctx.lineWidth = 1.5;
+  for (let i = 0; i < 8; i++) {
+    const wy = roofY - 55 + i * 16;
+    const wx = W - ((tick * pxSpeed * 2.2 + i * 190) % (W + 250));
+    ctx.beginPath();
+    ctx.moveTo(wx, wy);
+    ctx.lineTo(wx + 60 + speedRatio * 90, wy);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+  requestAnimationFrame(draw);
+}
+
+requestAnimationFrame(draw);
 </script>
-</body></html>
+</body>
+</html>
