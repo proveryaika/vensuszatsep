@@ -47,7 +47,7 @@ select{width:100%;padding:11px 12px;border:1px solid #ffffff25;border-radius:10p
 <!-- Железнодорожная насыпь, балласт, шпалы и две стальные рельсовые нити -->
 <path d="M0 432L1200 432V600H0Z" fill="#4a4d4b"/><path d="M0 445L1200 445M0 515L1200 515" stroke="#77766e" stroke-width="3" opacity=".5"/>
 <g id="sleepers"></g>
-<path d="M0 424H1200" stroke="#b8c2c7" stroke-width="15" opacity=".35"/><path d="M0 421H1200M0 480H1200" stroke="url(#rail)" stroke-width="13"/><path d="M0 418H1200M0 477H1200" stroke="#e6edf0" stroke-width="3" opacity=".8"/>
+<path d="M0 424H1200" stroke="#b8c2c7" stroke-width="15" opacity=".35"/><path d="M0 421H1200M0 435H1200" stroke="url(#rail)" stroke-width="13"/><path d="M0 418H1200M0 432H1200" stroke="#e6edf0" stroke-width="3" opacity=".8"/>
 <g id="train">
  <!-- мягкая тень над полотном -->
  <ellipse cx="590" cy="419" rx="535" ry="22" fill="#07101c" opacity=".32" filter="url(#blur)"/>
@@ -90,16 +90,16 @@ select{width:100%;padding:11px 12px;border:1px solid #ffffff25;border-radius:10p
 (()=> {
  const $=id=>document.getElementById(id),speed=$('speed'),pause=$('pause');
  const layers=[['farMountains',.035],['nearHills',.075],['forestFar',.19],['forestNear',.42],['sleepers',1]];
- let paused=false,last=0,distance=0,wheelAngle=0;
+ let paused=false,last=0,distance=0,wheelAngle=0;\n const scenery=layers.filter(([id])=>id!=='sleepers').map(([id,factor])=>{const original=$(id),copy=original.cloneNode(true);copy.removeAttribute('id');original.parentNode.insertBefore(copy,original.nextSibling);return {original,copy,factor}});
  // Шпалы повторяются с равномерным шагом и скользят под неподвижной камерой.
  const sleepers=$('sleepers');
- for(let i=0;i<34;i++){const x=i*38-10;sleepers.insertAdjacentHTML('beforeend',`<path class="sleeper" d="M${x} 413l9 0 7 70-9 0Z" fill="#594d43" stroke="#9b8872" stroke-width="2"/>`)}
+ for(let i=0;i<34;i++){const x=i*38-10;sleepers.insertAdjacentHTML('beforeend',`<path class="sleeper" d="M${x} 413l9 0 7 39-9 0Z" fill="#594d43" stroke="#9b8872" stroke-width="2"/>`)}
  function setSpeed(){const v=+speed.value;$('speedValue').textContent=v;$('hudSpeed').textContent=v;$('motionBlur').style.opacity=Math.min(.9,v/390);$('speedGlow').style.opacity=Math.max(0,(v-180)/220)}
  speed.addEventListener('input',setSpeed);
  $('time').addEventListener('change',e=>{const v=e.target.value;const sky=$('sky');const colors={day:'url(#skyD)',evening:'url(#skyE)',night:'url(#skyN)'};sky.querySelector('rect').setAttribute('fill',colors[v]);$('sun').style.display=v==='night'?'none':'';});
  pause.addEventListener('click',()=>{paused=!paused;pause.textContent=paused?'▶ Продолжить':'Ⅱ Пауза';pause.setAttribute('aria-pressed',String(paused));if(!paused)last=0});
  function tick(now){if(!paused){const dt=last?Math.min((now-last)/1000,.05):0;const v=+speed.value;const rate=v/350;distance+=dt*rate*520;wheelAngle+=dt*rate*900;
-  for(const [id,factor] of layers){const el=$(id);if(id==='sleepers'){el.setAttribute('transform',`translate(${-(distance*factor%38)} 0)`)}else{el.setAttribute('transform',`translate(${-(distance*factor%1500)} 0)`)}}
+  for(const item of scenery){const offset=distance*item.factor%1200;item.original.setAttribute('transform',`translate(${-offset} 0)`);item.copy.setAttribute('transform',`translate(${1200-offset} 0)`)}\n  $('sleepers').setAttribute('transform',`translate(${-(distance%38)} 0)`);
   document.querySelectorAll('.wheel').forEach(w=>w.setAttribute('transform',w.getAttribute('transform').replace(/rotate\([^)]*\)/,'').trim()+` rotate(${wheelAngle})`));
   $('train').setAttribute('transform',`translate(0 ${Math.sin(now/160)*.55*rate})`);
  }last=now;requestAnimationFrame(tick)}
