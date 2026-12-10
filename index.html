@@ -36,7 +36,7 @@ function updateSpeed(){const v=+speed.value;$('speedValue').textContent=v;$('hud
 speed.addEventListener('input',updateSpeed);
 $('time').addEventListener('change',e=>{for(const k of ['day','evening','night'])$('sky'+k[0].toUpperCase()+k.slice(1)).style.display=k===e.target.value?'':'none'});
 pause.addEventListener('click',()=>{paused=!paused;pause.textContent=paused?'▶ Продолжить':'Ⅱ Пауза';pause.setAttribute('aria-pressed',String(paused));if(!paused)last=0});
-function tick(now){if(!paused){const dt=last?Math.min((now-last)/1000,.05):0;phase+=dt*(+speed.value/350)*180;train.setAttribute('transform',`translate(0 ${Math.sin(phase/35)*2})`);camera.setAttribute('transform',`translate(350 ${Math.sin(phase/18)*1.5})`)}last=now;requestAnimationFrame(tick)}
+function tick(now){if(!paused){const dt=last?Math.min((now-last)/1000,.05):0;phase+=dt*(+speed.value/350)*180;train.setAttribute('transform',`translate(${phase%48} ${Math.sin(phase/35)*2})`);camera.setAttribute('transform',`translate(350 ${Math.sin(phase/18)*1.5})`)}last=now;requestAnimationFrame(tick)}
 updateSpeed();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)requestAnimationFrame(tick);
 })();
 </script>
