@@ -1,199 +1,43 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Сапсан 2D Анимация</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101a30">
+<title>Сапсан — интерактивная 2D-сцена</title>
 <style>
-  *{box-sizing:border-box;margin:0;padding:0;user-select:none}
-  body{font-family:system-ui,-apple-system,sans-serif;overflow:hidden;background:#0f172a;color:#f8fafc}
-  canvas{display:block;width:100vw;height:100vh}
-  #pauseBtn{position:fixed;top:16px;right:16px;z-index:20;background:rgba(15,23,42,.8);color:#fff;border:1px solid rgba(255,255,255,.25);backdrop-filter:blur(8px);padding:10px 16px;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px}
-  #warn{position:fixed;top:16px;left:16px;z-index:20;background:rgba(220,38,38,.9);color:#fff;padding:10px 14px;border-radius:12px;font-size:14px;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none}
-  #warn.show{opacity:1}
-  .panel{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);z-index:20;background:rgba(15,23,42,.85);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(10px);padding:12px 22px;border-radius:16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:20px;max-width:95vw}
-  .grp{display:flex;align-items:center;gap:10px}
-  label{font-size:14px;font-weight:600;color:#e2e8f0;white-space:nowrap}
-  input[type=range]{width:180px;accent-color:#ef4444;cursor:pointer}
-  .spd{min-width:74px;font-weight:700;font-size:15px;color:#38bdf8;text-align:right}
-  .spd.max{color:#f87171}
-  select{background:#1e293b;color:#f8fafc;border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:6px 12px;font-size:14px;font-weight:600;cursor:pointer}
+:root{color-scheme:dark;font-family:Inter,system-ui,sans-serif;background:#091225;color:#f5f8ff}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px}.app{width:min(1120px,100%);overflow:hidden;border:1px solid #ffffff20;border-radius:22px;background:#111d33;box-shadow:0 24px 80px #0008}header{display:flex;align-items:center;justify-content:space-between;padding:18px 22px;background:#0b1528;border-bottom:1px solid #ffffff18;gap:12px}.eyebrow{font-size:11px;letter-spacing:.16em;color:#69dff0;font-weight:800;text-transform:uppercase}.title{font-size:clamp(20px,3vw,28px);margin:4px 0 0}.pause{padding:10px 15px;border:1px solid #ffffff2a;border-radius:12px;background:#ffffff10;color:white;font-weight:700;cursor:pointer}.stage{position:relative;aspect-ratio:16/8;min-height:260px;overflow:hidden;background:#9bc9dc}.stage svg{width:100%;height:100%;display:block}.hud{position:absolute;top:15px;left:16px;padding:9px 12px;border:1px solid #ffffff55;border-radius:12px;background:#08132688;backdrop-filter:blur(8px);font-size:11px;letter-spacing:.08em}.hud strong{display:block;font-size:19px;letter-spacing:0}.controls{display:grid;grid-template-columns:1.3fr 1fr;gap:24px;padding:20px 22px;background:#0c172b}.control-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px;font-size:13px;font-weight:700}.value{color:#69dff0;font-variant-numeric:tabular-nums}input[type=range]{width:100%;accent-color:#69dff0;cursor:pointer}.scale{display:flex;justify-content:space-between;color:#91a5bf;font-size:11px;margin-top:5px}select{width:100%;padding:11px 12px;border:1px solid #ffffff25;border-radius:11px;background:#172640;color:#fff;font:inherit}.note{padding:0 22px 18px;background:#0c172b;color:#9fb0c9;font-size:11px;line-height:1.5}@media(max-width:650px){body{padding:9px}.app{border-radius:15px}.controls{grid-template-columns:1fr;gap:18px}.stage{aspect-ratio:4/3;min-height:250px}header{padding:14px}}
 </style>
 </head>
 <body>
-<div id="warn">⚠️ МАКС. СКОРОСТЬ! Срыв потоком ветра!</div>
-<button id="pauseBtn"><span id="pIco">⏸</span><span id="pTxt">Пауза</span></button>
-<canvas id="c"></canvas>
-<div class="panel">
-  <div class="grp">
-    <label for="spdIn">Скорость поезда:</label>
-    <input type="range" id="spdIn" min="0" max="250" value="120" />
-    <span id="spdOut" class="spd">120 км/ч</span>
-  </div>
-  <div class="grp">
-    <label for="timeIn">Время суток:</label>
-    <select id="timeIn">
-      <option value="day" selected>День</option>
-      <option value="evening">Вечер</option>
-      <option value="night">Ночь</option>
-    </select>
-  </div>
-</div>
+<main class="app">
+<header><div><div class="eyebrow">Интерактивная векторная сцена</div><h1 class="title">Сапсан / скорость в движении</h1></div><button class="pause" id="pause" type="button" aria-pressed="false">Ⅱ Пауза</button></header>
+<section class="stage" aria-label="Стилизованный скоростной поезд движется вправо">
+<div class="hud">СКОРОСТЬ<strong><span id="hudSpeed">180</span> <small>км/ч</small></strong></div>
+<svg viewBox="0 0 1000 500" role="img" aria-label="Мультяшный скоростной поезд, два персонажа в чёрной одежде и балаклавах">
+<defs><linearGradient id="day" x2="0" y2="1"><stop stop-color="#65b4db"/><stop offset="1" stop-color="#d8edf0"/></linearGradient><linearGradient id="paint" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".48" stop-color="#dce8f1"/><stop offset=".5" stop-color="#19375c"/><stop offset="1" stop-color="#0b1c36"/></linearGradient><linearGradient id="glass" x2="0" y2="1"><stop stop-color="#c5f5ff"/><stop offset="1" stop-color="#315d7c"/></linearGradient></defs>
+<g id="skyDay"><rect width="1000" height="500" fill="url(#day)"/><circle cx="790" cy="90" r="42" fill="#fff1b7"/><g fill="#fff" opacity=".65"><ellipse cx="180" cy="100" rx="70" ry="17"/><ellipse cx="220" cy="91" rx="43" ry="24"/><ellipse cx="480" cy="145" rx="55" ry="13"/></g></g>
+<g id="skyEvening" style="display:none"><rect width="1000" height="500" fill="#d77d75"/><path d="M0 260Q250 130 500 260T1000 230V500H0" fill="#463e69"/><circle cx="790" cy="95" r="39" fill="#ffd7a0"/></g>
+<g id="skyNight" style="display:none"><rect width="1000" height="500" fill="#101b3c"/><circle cx="790" cy="90" r="34" fill="#e8edff"/><g fill="#fff"><circle cx="120" cy="70" r="2"/><circle cx="320" cy="120" r="2"/><circle cx="570" cy="55" r="2"/><circle cx="900" cy="175" r="2"/></g></g>
+<path d="M0 340L100 210 180 310 280 185 380 315 480 220 580 315 700 195 810 315 900 220 1000 315V500H0Z" fill="#466a79" opacity=".55"/><path d="M0 370Q180 300 340 350T680 340T1000 330V500H0Z" fill="#497f70"/>
+<g fill="#234e48"><path d="M30 390l35-130 35 130H18zM230 390l30-110 30 110h-70zM800 390l35-130 35 130h-90zM930 390l27-100 27 100h-70z"/></g>
+<path d="M0 420H1000M0 444H1000" stroke="#647887" stroke-width="7"/><path d="M0 444H1000" stroke="#e0e8ed" stroke-width="4" stroke-dasharray="34 22"/>
+<g id="train"><ellipse cx="510" cy="413" rx="410" ry="25" fill="#0b1528" opacity=".25"/><path d="M90 310Q130 275 220 270H790Q875 270 930 315L970 365Q978 385 945 390H100Q75 385 90 350Z" fill="url(#paint)" stroke="#d8e6ee" stroke-width="3"/><path d="M795 280Q895 278 944 326L969 360Q978 379 943 382H885Q916 350 883 320Z" fill="#eaf2f7"/><path d="M825 292Q887 293 930 331L948 353H884Q902 324 825 292Z" fill="url(#glass)" stroke="#8bb7c8" stroke-width="3"/><path d="M120 293H790" stroke="#fff" stroke-width="5"/><g fill="url(#glass)" stroke="#7899ac" stroke-width="3"><rect x="180" y="295" width="92" height="47" rx="7"/><rect x="294" y="295" width="92" height="47" rx="7"/><rect x="408" y="295" width="92" height="47" rx="7"/><rect x="522" y="295" width="92" height="47" rx="7"/><rect x="636" y="295" width="92" height="47" rx="7"/></g><path d="M100 365H910" stroke="#e8f4fa" stroke-width="4"/><path d="M125 378H870" stroke="#51c5e0" stroke-width="5"/><g fill="#0b1528" stroke="#73899a" stroke-width="5"><circle cx="230" cy="393" r="22"/><circle cx="410" cy="393" r="22"/><circle cx="640" cy="393" r="22"/><circle cx="820" cy="393" r="22"/></g><text x="550" y="370" fill="#f3f8fc" font-size="17" font-weight="800" letter-spacing="5">САПСАН</text><path d="M120 270H850" stroke="#f4fbff" stroke-width="5" stroke-linecap="round"/></g>
+<!-- Условные мультяшные персонажи; при предельной скорости срабатывает фантазийный безопасный эффект. -->
+<g id="cameraPerson"><path d="M-16 268Q-25 238 0 226Q27 232 24 263L16 275Z" fill="#080b12" stroke="#46516a" stroke-width="2"/><path d="M-9 240Q-36 247 -47 268L-35 276Q-14 263 2 263Z" fill="#080b12"/><path d="M10 250L34 260L29 270L7 264Z" fill="#080b12"/><path d="M-24 270Q0 258 25 270L35 284H-32Z" fill="#080b12"/><path d="M-19 228Q-14 211 2 211Q20 212 22 230L15 245H-15Z" fill="#080b12" stroke="#46516a" stroke-width="2"/><path d="M-13 228Q0 222 15 229L12 235H-11Z" fill="#dceaf2"/><rect x="20" y="245" width="27" height="18" rx="4" fill="#202c40" stroke="#a9c5d2" stroke-width="2"/><circle cx="48" cy="254" r="5" fill="#a9eaff"/></g>
+<g id="tetherPerson"><path d="M-15 268L-28 240L-13 226L15 231L27 258L12 277Z" fill="#080b12" stroke="#46516a" stroke-width="2"/><path d="M-18 252L-44 267L-38 276L-10 265M18 250L39 236L45 244L25 266" stroke="#080b12" stroke-width="12" stroke-linecap="round"/><path d="M-15 228Q-15 208 3 207Q23 210 22 230L13 244H-10Z" fill="#080b12" stroke="#46516a" stroke-width="2"/><path d="M-11 227Q3 222 17 229L13 235H-9Z" fill="#dceaf2"/></g>
+<g id="safeEffect" opacity="0"><circle cx="0" cy="0" r="40" fill="#c8f5ff" fill-opacity=".17" stroke="#e4fbff" stroke-width="3" stroke-dasharray="6 5"/><path d="M-14 0l10 10 20-23" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/></g>
+<g id="speedLines" stroke="#fff" stroke-width="3" opacity="0"><path d="M30 210H180M0 235H140M70 260H190M20 285H130"/></g>
+</svg></section>
+<section class="controls"><div><div class="control-head"><label for="speed">Скорость поезда</label><span class="value"><span id="speedValue">180</span> км/ч</span></div><input id="speed" type="range" min="0" max="350" value="180" step="5"><div class="scale"><span>0 км/ч</span><span>350 км/ч</span></div></div><div><div class="control-head"><label for="time">Время суток</label></div><select id="time"><option value="day">День</option><option value="evening">Вечер</option><option value="night">Ночь</option></select></div></section>
+<div class="note">Фантазийная мультяшная сцена: на максимальной скорости персонаж эффектно взмывает в светящейся защитной капсуле, без падения и травм. Это не изображение реального способа поездки.</div>
+</main>
 <script>
-const c=document.getElementById('c'),ctx=c.getContext('2d');
-const spdIn=document.getElementById('spdIn'),spdOut=document.getElementById('spdOut');
-const timeIn=document.getElementById('timeIn'),pauseBtn=document.getElementById('pauseBtn');
-const pIco=document.getElementById('pIco'),pTxt=document.getElementById('pTxt'),warn=document.getElementById('warn');
-
-let W=c.width=innerWidth,H=c.height=innerHeight;
-const S={spd:120,max:250,tod:'day',paused:false,t:0,hill:0,pole:0,slp:0,wh:0,wind:[],stars:[],
-  man:{fly:false,x:0,y:0,vx:0,vy:0,ang:0,vang:0}};
-
-function init(){
-  S.stars=Array.from({length:Math.floor(W*H/9000)},()=>({x:Math.random()*W,y:Math.random()*H*.65,r:Math.random()*1.6+.4,p:Math.random()*6.28}));
-  S.wind=Array.from({length:20},()=>({x:Math.random()*W,y:Math.random()*H*.72,l:Math.random()*80+40,m:Math.random()*.5+.8}));
-}
-addEventListener('resize',()=>{W=c.width=innerWidth;H=c.height=innerHeight;init()});
-init();
-
-spdIn.oninput=e=>{S.spd=+e.target.value;spdOut.textContent=S.spd+' км/ч';spdOut.classList.toggle('max',S.spd>=S.max)};
-timeIn.onchange=e=>S.tod=e.target.value;
-pauseBtn.onclick=()=>{S.paused=!S.paused;pIco.textContent=S.paused?'▶':'⏸';pTxt.textContent=S.paused?'Продолжить':'Пауза'};
-
-const PAL={
-  day:{top:'#38bdf8',bot:'#bae6fd',sun:'#fde047',glow:'rgba(253,224,71,.35)',sy:.18,hill:'#64748b',tree:'#15803d',gnd:'#334155',bal:'#475569',win:'#0f172a',beam:.08,star:0,ov:''},
-  evening:{top:'#1e1b4b',mid:'#be185d',bot:'#fb923c',sun:'#fb7185',glow:'rgba(251,113,133,.45)',sy:.58,hill:'#311042',tree:'#0f291e',gnd:'#1e293b',bal:'#334155',win:'#fef08a',beam:.38,star:.45,ov:'rgba(251,146,60,.08)'},
-  night:{top:'#020617',bot:'#0f172a',sun:'#f8fafc',glow:'rgba(226,232,240,.25)',sy:.16,hill:'#090d16',tree:'#06140e',gnd:'#090d16',bal:'#1e293b',win:'#fde047',beam:.65,star:.95,ov:'rgba(2,6,23,.32)'}
-};function update(dt){
-  if(S.paused)return;
-  S.t+=dt;const v=S.spd*6.8;
-  S.hill=(S.hill+v*.22*dt)%1200;S.pole=(S.pole+v*.85*dt)%420;S.slp=(S.slp+v*1.45*dt)%36;S.wh+=(v*1.45*dt)/22;
-  for(const w of S.wind){w.x-=(v*1.6+120)*w.m*dt;if(w.x+w.l<0){w.x=W+100;w.y=Math.random()*H*.72}}
-  const m=S.man;
-  if(S.spd>=S.max){
-    warn.classList.add('show');
-    if(!m.fly){m.fly=true;m.x=m.y=0;m.vx=-220;m.vy=-190;m.vang=-6.5}
-  }else{
-    warn.classList.remove('show');
-    if(m.fly&&(m.x<-W||m.y>H)){m.fly=false;m.x=m.y=m.vx=m.vy=m.ang=m.vang=0}
-  }
-  if(m.fly){m.vx-=980*dt;m.vy+=680*dt;m.x+=m.vx*dt;m.y+=m.vy*dt;m.ang+=m.vang*dt}
-}
-
-function drawBalaclava(x,y,tilt){
-  ctx.save();ctx.translate(x,y);ctx.rotate(tilt);
-  ctx.fillStyle='#0d0d10';ctx.beginPath();ctx.arc(0,0,10.5,0,6.28);ctx.fill();ctx.fillRect(-8,4,17,10);
-  ctx.strokeStyle='#26262c';ctx.lineWidth=1;
-  for(let rx=-6;rx<=8;rx+=3.5){ctx.beginPath();ctx.moveTo(rx,-9);ctx.lineTo(rx,12);ctx.stroke()}
-  ctx.fillStyle='#e2b49a';ctx.beginPath();ctx.roundRect(-10.2,-3.5,8.5,4.4,2.2);ctx.fill();
-  ctx.strokeStyle='#1f1f24';ctx.lineWidth=1.2;ctx.stroke();
-  ctx.fillStyle='#fff';ctx.beginPath();ctx.ellipse(-7.2,-1.3,2.2,1.3,0,0,6.28);ctx.fill();
-  ctx.fillStyle='#09090b';ctx.beginPath();ctx.arc(-8.1,-1.3,1,0,6.28);ctx.fill();
-  ctx.restore();
-}
-
-function drawPerson(x,y,cam,wf){
-  ctx.save();ctx.translate(x,y);
-  if(!cam&&S.man.fly){ctx.translate(S.man.x,S.man.y);ctx.rotate(S.man.ang)}
-  ctx.translate(0,S.spd>0?Math.sin(S.t*(12+S.spd*.12))*1.2:0);
-  if(cam){
-    ctx.strokeStyle='#09090b';ctx.lineWidth=11;ctx.lineCap='round';ctx.lineJoin='round';
-    ctx.beginPath();ctx.moveTo(4,-8);ctx.lineTo(-18,-10);ctx.lineTo(-24,0);ctx.stroke();
-    ctx.strokeStyle='#18181b';ctx.beginPath();ctx.moveTo(6,-6);ctx.lineTo(-14,-6);ctx.lineTo(-20,2);ctx.stroke();
-    ctx.fillStyle='#050505';ctx.fillRect(-28,-2,10,5);ctx.fillRect(-24,0,10,5);
-    ctx.fillStyle='#111113';ctx.beginPath();ctx.moveTo(14,-5);ctx.lineTo(10,-36);ctx.lineTo(-5,-36);ctx.lineTo(-4,-5);ctx.closePath();ctx.fill();
-    drawBalaclava(1,-46,-.08);
-    ctx.strokeStyle='#18181b';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(3,-31);ctx.lineTo(-11,-28);ctx.lineTo(-18,-38);ctx.stroke();
-    ctx.fillStyle='#27272a';ctx.fillRect(-31,-46,15,10);ctx.fillStyle='#09090b';ctx.fillRect(-36,-44,5,6);
-    ctx.fillStyle='#38bdf8';ctx.fillRect(-37,-43,1.5,4);
-    if(Math.floor(S.t*3)%2===0){ctx.fillStyle='#ef4444';ctx.beginPath();ctx.arc(-20,-44,1.8,0,6.28);ctx.fill()}
-  }else{
-    const lift=S.man.fly?.85:Math.min(.75,wf*.72),flt=Math.sin(S.t*(18+wf*16))*(.06+wf*.12);
-    ctx.save();ctx.translate(18,-2);ctx.rotate(-(lift+flt));
-    ctx.strokeStyle='#18181b';ctx.lineWidth=8;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-22,-8);ctx.stroke();
-    ctx.fillStyle='#09090b';ctx.beginPath();ctx.arc(0,0,4.5,0,6.28);ctx.fill();
-    ctx.fillStyle='#111113';ctx.beginPath();ctx.roundRect(-54,-15,34,15,6);ctx.fill();
-    const kick=Math.sin(S.t*22)*(3+wf*7);
-    ctx.strokeStyle='#09090b';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(-52,-10);ctx.lineTo(-82,-13+kick);ctx.stroke();
-    ctx.strokeStyle='#18181b';ctx.beginPath();ctx.moveTo(-52,-5);ctx.lineTo(-84,-4-kick);ctx.stroke();
-    ctx.fillStyle='#050505';ctx.fillRect(-90,-16+kick,9,5);ctx.fillRect(-92,-7-kick,9,5);
-    ctx.save();ctx.translate(-14,-16);ctx.rotate(lift*.65);drawBalaclava(0,0,0);ctx.restore();
-    ctx.restore();
-  }
-  ctx.restore();
-}
-
-function drawWheel(x,y,r){
-  ctx.save();ctx.translate(x,y);ctx.rotate(S.wh);
-  ctx.fillStyle='#475569';ctx.beginPath();ctx.arc(0,0,r,0,6.28);ctx.fill();
-  ctx.strokeStyle='#94a3b8';ctx.lineWidth=2;ctx.stroke();
-  ctx.strokeStyle='#1e293b';ctx.beginPath();ctx.moveTo(-r+3,0);ctx.lineTo(r-3,0);ctx.moveTo(0,-r+3);ctx.lineTo(0,r-3);ctx.stroke();
-  ctx.restore();
-}
-
-function render(){
-  const p=PAL[S.tod],gY=H*.78,g=ctx.createLinearGradient(0,0,0,gY);
-  g.addColorStop(0,p.top);if(p.mid)g.addColorStop(.62,p.mid);g.addColorStop(1,p.bot);
-  ctx.fillStyle=g;ctx.fillRect(0,0,W,gY);
-  if(p.star>0)for(const s of S.stars){ctx.fillStyle=`rgba(255,255,255,${p.star*(.65+.35*Math.sin(S.t*3+s.p))})`;ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,6.28);ctx.fill()}
-  const sx=W*.78,sy=gY*p.sy,gl=ctx.createRadialGradient(sx,sy,10,sx,sy,110);
-  gl.addColorStop(0,p.glow);gl.addColorStop(1,'rgba(255,255,255,0)');
-  ctx.fillStyle=gl;ctx.beginPath();ctx.arc(sx,sy,110,0,6.28);ctx.fill();
-  ctx.fillStyle=p.sun;ctx.beginPath();ctx.arc(sx,sy,S.tod==='night'?26:36,0,6.28);ctx.fill();
-
-  ctx.fillStyle=p.hill;ctx.beginPath();ctx.moveTo(0,gY);
-  for(let x=-200;x<=W+200;x+=100){const wx=x+S.hill*.5;ctx.lineTo(x,gY-(Math.sin(wx*.004)*55+Math.cos(wx*.009)*30+95))}
-  ctx.lineTo(W,gY);ctx.closePath();ctx.fill();
-
-  ctx.fillStyle=p.tree;ctx.beginPath();ctx.moveTo(0,gY);
-  for(let x=-60;x<=W+60;x+=30){const wx=x+S.hill;ctx.lineTo(x,gY-(28+Math.abs(Math.sin(wx*.05))*22))}
-  ctx.lineTo(W,gY);ctx.closePath();ctx.fill();
-
-  const wY=gY-235;ctx.strokeStyle=S.tod==='night'?'#334155':'#475569';ctx.lineWidth=2;
-  ctx.beginPath();ctx.moveTo(0,wY);ctx.lineTo(W,wY);ctx.stroke();
-  for(let x=-S.pole;x<W+420;x+=420){
-    ctx.fillStyle=S.tod==='night'?'#1e293b':'#64748b';ctx.fillRect(x-4,gY-265,8,265);
-    ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x,gY-255);ctx.lineTo(x+36,wY);ctx.moveTo(x,gY-220);ctx.lineTo(x+36,wY);ctx.stroke();
-  }
-
-  ctx.fillStyle=p.gnd;ctx.fillRect(0,gY,W,H-gY);
-  ctx.fillStyle=p.bal;ctx.fillRect(0,gY-12,W,26);
-  ctx.fillStyle='#1e1b18';for(let x=-S.slp;x<W+36;x+=36)ctx.fillRect(x,gY-10,18,8);
-  ctx.fillStyle='#94a3b8';ctx.fillRect(0,gY-14,W,4);
-
-  const tY=gY-14,bB=tY-14,rY=bB-86,nX=Math.min(W*.84,W-90),tX=-60,wf=S.spd/S.max;
-  ctx.save();ctx.translate(0,S.spd>0?Math.sin(S.t*(15+S.spd*.15))*.9:0);
-  for(const bx of [nX-185,nX-510,nX-835]){if(bx<-150)continue;ctx.fillStyle='#1e293b';ctx.fillRect(bx-52,tY-22,104,14);drawWheel(bx-30,tY-11,11);drawWheel(bx+30,tY-11,11)}
-  ctx.fillStyle='#334155';ctx.beginPath();ctx.moveTo(tX,bB);ctx.lineTo(nX-45,bB);ctx.lineTo(nX-10,tY-6);ctx.lineTo(tX,tY-6);ctx.closePath();ctx.fill();
-
-  const pX=nX-360;
-  if(pX>40){ctx.strokeStyle='#dc2626';ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(pX-15,rY);ctx.lineTo(pX-28,(rY+wY)*.5);ctx.lineTo(pX+8,wY+2);ctx.stroke();ctx.strokeStyle='#94a3b8';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(pX-14,wY+1);ctx.lineTo(pX+30,wY+1);ctx.stroke()}
-
-  ctx.save();ctx.beginPath();ctx.moveTo(tX,bB);ctx.lineTo(nX-8,bB);ctx.quadraticCurveTo(nX+12,bB-4,nX+6,bB-16);ctx.bezierCurveTo(nX-18,bB-42,nX-75,rY,nX-155,rY);ctx.lineTo(tX,rY);ctx.closePath();
-  ctx.fillStyle='#f8fafc';ctx.fill();ctx.clip();
-  ctx.fillStyle='#64748b';ctx.fillRect(tX,rY,nX-tX+20,18);ctx.fillStyle='#1e293b';ctx.fillRect(tX,rY+26,nX-135-tX,24);
-  ctx.fillStyle='#0284c7';ctx.fillRect(tX,bB-26,nX-tX+20,5);ctx.fillStyle='#dc2626';ctx.fillRect(tX,bB-20,nX-tX+20,9);
-  ctx.fillStyle='#0f172a';ctx.beginPath();ctx.moveTo(nX-130,rY+18);ctx.lineTo(nX-66,rY+22);ctx.quadraticCurveTo(nX-38,bB-36,nX-36,bB-30);ctx.lineTo(nX-118,bB-30);ctx.closePath();ctx.fill();
-  for(let wx=nX-195;wx>tX;wx-=54){ctx.fillStyle=p.win;ctx.beginPath();ctx.roundRect(wx,rY+29,38,18,5);ctx.fill()}
-  ctx.strokeStyle='#94a3b8';ctx.lineWidth=2;ctx.stroke();ctx.restore();
-
-  const lX=nX-6,lY=bB-16;
-  if(p.beam>0){const bg=ctx.createLinearGradient(lX,lY,lX+360,lY+25);bg.addColorStop(0,`rgba(254,249,195,${p.beam})`);bg.addColorStop(1,'rgba(254,249,195,0)');ctx.fillStyle=bg;ctx.beginPath();ctx.moveTo(lX,lY-4);ctx.lineTo(lX+360,lY-45);ctx.lineTo(lX+360,lY+55);ctx.lineTo(lX,lY+4);ctx.closePath();ctx.fill()}
-  ctx.fillStyle='#fef08a';ctx.beginPath();ctx.ellipse(lX,lY,6,3.5,.25,0,6.28);ctx.fill();
-
-  const cX=nX-235,mX=nX-310;
-  ctx.fillStyle='#334155';ctx.fillRect(cX+12,rY-4,16,4);
-  if(mX>20)drawPerson(mX,rY,true,wf);
-  if(cX>20)drawPerson(cX,rY,false,wf);
-  ctx.restore();
-
-  if(S.spd>=30){ctx.strokeStyle=`rgba(255,255,255,${Math.min(.45,wf*.42)})`;ctx.lineWidth=1.5;for(const w of S.wind){ctx.beginPath();ctx.moveTo(w.x,w.y);ctx.lineTo(w.x+w.l*wf,w.y);ctx.stroke()}}
-  if(p.ov){ctx.fillStyle=p.ov;ctx.fillRect(0,0,W,H)}
-}
-
-let last=performance.now();
-function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;update(dt);render();requestAnimationFrame(loop)}
-requestAnimationFrame(loop);
+(()=>{const $=id=>document.getElementById(id),speed=$('speed'),train=$('train'),camera=$('cameraPerson'),person=$('tetherPerson'),effect=$('safeEffect'),lines=$('speedLines'),pause=$('pause');let paused=false,last=0,phase=0;
+function updateSpeed(){const v=+speed.value;$('speedValue').textContent=v;$('hudSpeed').textContent=v;const t=Math.max(0,Math.min(1,(v-290)/60));effect.style.opacity=t;effect.setAttribute('transform',`translate(${485-t*65} ${180-t*65})`);person.setAttribute('transform',`translate(${485-t*65} ${-t*75}) rotate(${-t*18})`);lines.style.opacity=Math.min(.9,v/450)}
+speed.addEventListener('input',updateSpeed);
+$('time').addEventListener('change',e=>{for(const k of ['day','evening','night'])$('sky'+k[0].toUpperCase()+k.slice(1)).style.display=k===e.target.value?'':'none'});
+pause.addEventListener('click',()=>{paused=!paused;pause.textContent=paused?'▶ Продолжить':'Ⅱ Пауза';pause.setAttribute('aria-pressed',String(paused));if(!paused)last=0});
+function tick(now){if(!paused){const dt=last?Math.min((now-last)/1000,.05):0;phase+=dt*(+speed.value/350)*180;train.setAttribute('transform',`translate(0 ${Math.sin(phase/35)*2})`);camera.setAttribute('transform',`translate(350 ${Math.sin(phase/18)*1.5})`)}last=now;requestAnimationFrame(tick)}
+updateSpeed();if(!matchMedia('(prefers-reduced-motion: reduce)').matches)requestAnimationFrame(tick);
+})();
 </script>
-</body>
-</html>
+</body></html>
