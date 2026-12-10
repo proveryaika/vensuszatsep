@@ -103,7 +103,7 @@ select{width:100%;padding:11px 12px;border:1px solid #ffffff25;border-radius:10p
   document.querySelectorAll('.wheel').forEach(w=>w.setAttribute('transform',w.getAttribute('transform').replace(/rotate\([^)]*\)/,'').trim()+` rotate(${wheelAngle})`));
   $('train').setAttribute('transform',`translate(0 ${Math.sin(now/160)*.55*rate})`);
  }last=now;requestAnimationFrame(tick)}
- setSpeed();requestAnimationFrame(tick);
+ setSpeed();\n if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>requestAnimationFrame(tick),{once:true});else requestAnimationFrame(tick);
 })();
 </script>
 </body></html>
