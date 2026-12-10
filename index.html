@@ -95,7 +95,7 @@ select{width:100%;padding:11px 12px;border:1px solid #ffffff25;border-radius:10p
  // Шпалы повторяются с равномерным шагом и скользят под неподвижной камерой.
  const sleepers=$('sleepers');
  for(let i=0;i<34;i++){const x=i*38-10;sleepers.insertAdjacentHTML('beforeend',`<path class="sleeper" d="M${x} 413l9 0 7 39-9 0Z" fill="#594d43" stroke="#9b8872" stroke-width="2"/>`)}
- function setSpeed(){const v=+speed.value;$('speedValue').textContent=v;$('hudSpeed').textContent=v;$('motionBlur').style.opacity=Math.min(1,v/330);$('speedGlow').style.opacity=Math.max(0,Math.min(1,(v-80)/220));$('motionBlur').style.filter=\`blur(\${Math.max(0,v-100)/100}px)\`}
+ function setSpeed(){const v=+speed.value;$('speedValue').textContent=v;$('hudSpeed').textContent=v;$('motionBlur').style.opacity=Math.min(1,v/330);$('speedGlow').style.opacity=Math.max(0,Math.min(1,(v-80)/220));$('motionBlur').style.filter=`blur(${Math.max(0,v-100)/100}px)`}
  speed.addEventListener('input',setSpeed);
  $('time').addEventListener('change',e=>{const v=e.target.value;const sky=$('sky');const colors={day:'url(#skyD)',evening:'url(#skyE)',night:'url(#skyN)'};sky.querySelector('rect').setAttribute('fill',colors[v]);$('sun').style.display=v==='night'?'none':'';});
  pause.addEventListener('click',()=>{paused=!paused;pause.textContent=paused?'▶ Продолжить':'Ⅱ Пауза';pause.setAttribute('aria-pressed',String(paused));if(!paused)last=0});
